@@ -4,63 +4,118 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CrazyFitness">
+<meta name="theme-color" content="#f2f2f7">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>CrazyFitness</title>
-<style>
-:root{--bg:#f6f5f3;--card:#fff;--fg:#1c1b1a;--mut:#77726c;--acc:#e8531f}
-@media(prefers-color-scheme:dark){:root{--bg:#121110;--card:#1e1c1b;--fg:#f2efec;--mut:#9c958e}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px 100px;max-width:480px;margin:auto}
-.card{background:var(--card);border-radius:20px;padding:20px;margin-bottom:12px;text-align:center}
-.big{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums}
-.mut{color:var(--mut)}
-button,input,select{font:inherit;border-radius:12px;border:0;padding:13px;width:100%;margin-top:8px}
-input,select{background:var(--bg);color:var(--fg)}
-button{background:var(--acc);color:#fff;font-weight:600}
-button.alt{background:var(--bg);color:var(--fg)}
-progress{width:100%;accent-color:var(--acc)}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);padding:0 8px env(safe-area-inset-bottom)}
-nav button{background:none;color:var(--mut)}
-nav button.on{color:var(--acc)}
-li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0}
-li button{width:auto;margin:0;padding:6px 12px}
-ul{list-style:none;padding:0;margin:0;text-align:left}
-[hidden]{display:none!important}
-</style>
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-<p id="msg" class="mut">Betöltés…</p>
-<main id="app" hidden>
-<section data-tab="today">
-  <div class="card"><div class="mut">Kalória</div><div class="big" id="kcal">0</div><progress id="bar" max="1" value="0"></progress><button class="alt" id="goalBtn"></button></div>
-  <div class="card"><div class="mut">Lépés</div><div class="big" id="steps">–</div><button class="alt" id="stepBtn">Lépés beírása</button></div>
-</section>
-<section data-tab="food" hidden>
-  <div class="card">
-    <button id="scanBtn">Vonalkód beolvasása</button>
-    <div id="reader"></div>
-    <form id="form">
-      <input id="name" placeholder="Étel neve" required>
-      <input id="per100" type="number" inputmode="decimal" step="any" min="0" placeholder="kcal / 100 g" required>
-      <input id="grams" type="number" inputmode="numeric" min="1" placeholder="Mennyiség (g)" required>
+<div id="splash"><img src="icon.svg" alt=""><b>CrazyFitness</b></div>
+
+<div id="auth" hidden>
+  <img class="logo" src="icon.svg" alt="">
+  <h1 style="padding-top:14px">CrazyFitness</h1>
+  <form id="authForm" class="card glass" novalidate>
+    <div class="seg"><button type="button" class="on" data-mode="in">Belépés</button><button type="button" data-mode="up">Új profil</button></div>
+    <input id="aName" placeholder="Neved" autocomplete="name" hidden>
+    <input id="aMail" type="email" placeholder="E-mail cím" autocomplete="email">
+    <input id="aPass" type="password" placeholder="Jelszó (min. 6 karakter)" autocomplete="current-password">
+    <div class="err" id="aErr"></div>
+    <button id="aGo">Belépés</button>
+    <button type="button" class="link" id="aReset">Elfelejtett jelszó</button>
+  </form>
+  <div class="spacer"></div>
+  <button class="link" id="guestBtn" style="width:auto">Folytatás anonim módban</button>
+</div>
+
+<div id="app" class="loading" hidden>
+<main>
+  <section data-tab="today">
+    <h1>Ma</h1>
+    <div class="card glass c sk">
+      <div class="ring"><svg viewBox="0 0 120 120"><defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff3d71"/></linearGradient></defs><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="kRing" cx="60" cy="60" r="52" stroke="url(#gr)" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+        <div class="in"><div class="big" id="kcal">0</div><div class="mut sm" id="kLeft">kcal</div></div></div>
+      <div class="macros">
+        <div><b id="mp">0 g</b><span class="mut sm">Fehérje</span><div class="mbar"><i id="bp" style="background:#ff453a;width:0"></i></div></div>
+        <div><b id="mc">0 g</b><span class="mut sm">Szénhidrát</span><div class="mbar"><i id="bc" style="background:#ff9f0a;width:0"></i></div></div>
+        <div><b id="mf">0 g</b><span class="mut sm">Zsír</span><div class="mbar"><i id="bf" style="background:#30b0c7;width:0"></i></div></div>
+      </div>
+    </div>
+    <div class="card glass c sk"><div class="mut">Lépés</div><div class="big" id="steps">–</div><button class="alt" id="stepBtn">Lépésszám beírása</button></div>
+  </section>
+
+  <section data-tab="food" hidden>
+    <h1>Étel</h1>
+    <div class="seg"><button class="on" data-fm="search">Keresés</button><button data-fm="manual">Kézi hozzáadás</button></div>
+    <div id="fSearch">
+      <div class="card glass">
+        <div class="row"><input id="q" type="search" placeholder="Keress ételt, italt, márkát…" enterkeyhint="search"><button id="scanBtn" class="alt" aria-label="Vonalkód">▥</button></div>
+        <div class="chips" id="chips"></div>
+        <div id="results"></div>
+      </div>
+    </div>
+    <form id="fManual" class="card glass" hidden>
+      <input id="mName" placeholder="Étel neve" required>
+      <input id="mKcal" type="number" inputmode="decimal" step="any" min="0" placeholder="kcal / 100 g" required>
+      <input id="mGrams" type="number" inputmode="numeric" min="1" placeholder="Mennyiség (g)" required>
+      <input id="mP" type="number" inputmode="decimal" step="any" min="0" placeholder="Fehérje / 100 g (nem kötelező)">
+      <input id="mC" type="number" inputmode="decimal" step="any" min="0" placeholder="Szénhidrát / 100 g (nem kötelező)">
+      <input id="mF" type="number" inputmode="decimal" step="any" min="0" placeholder="Zsír / 100 g (nem kötelező)">
       <button>Hozzáadás</button>
     </form>
-    <p class="mut"><small>Adatok: Open Food Facts</small></p>
-  </div>
-  <div class="card"><ul id="list"></ul></div>
-</section>
-<section data-tab="fast" hidden>
-  <div class="card">
-    <select id="hours"><option value="12">12:12</option><option value="14">14:10</option><option value="16">16:8</option></select>
-    <div class="big" id="clock">00:00:00</div>
-    <progress id="fbar" max="1" value="0"></progress>
-    <div class="mut" id="fstate"></div>
-    <button id="fastBtn">Böjt indítása</button>
-  </div>
-</section>
-<nav><button data-go="today" class="on">Ma</button><button data-go="food">Étel</button><button data-go="fast">Böjt</button></nav>
+    <div class="card glass sk" style="min-height:130px"><h2>Mai étkezések</h2><ul class="list" id="foodList"></ul></div>
+  </section>
+
+  <section data-tab="fast" hidden>
+    <h1>Böjt</h1>
+    <div class="card glass c sk">
+      <div id="plans" class="chips wrap" style="justify-content:center"></div>
+      <div class="ring xl"><svg viewBox="0 0 120 120"><defs><linearGradient id="gf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd23d"/><stop offset=".5" stop-color="#ff7a3d"/><stop offset="1" stop-color="#ff3d71"/></linearGradient></defs><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="fRing" cx="60" cy="60" r="52" stroke="url(#gf)" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+        <div class="in"><div class="big" id="clock">00:00:00</div><div class="mut sm" id="fSub">cél: 16 óra</div></div></div>
+      <div class="stages" id="stages"></div>
+      <div class="sm mut" id="stageText" style="min-height:40px"></div>
+      <button id="fastBtn">Böjt indítása</button>
+    </div>
+    <div class="card glass">
+      <h2>Tudnivalók</h2>
+      <details><summary>✅ Mi a pozitív hatása?</summary><ul class="sm">
+        <li>Egyszerűbb kalóriakontroll: kevesebb étkezési időablak, kevesebb nassolás, ami a fogyást segítheti.</li>
+        <li>Néhány vizsgálat szerint javulhat az inzulinérzékenység és a vércukorszint.</li>
+        <li>Rendszeres étkezési ritmust adhat, sokaknak egyszerűbb, mint kalóriát számolni.</li>
+        <li>Fontos: a hosszú távú egészségügyi előnyökre emberben még korlátozott a bizonyíték, és a böjt nem jobb a simán kevesebb evésnél. Az „autofágia” emberi előnye nem bizonyított.</li></ul></details>
+      <details><summary>⚠️ Mikor veszélyes?</summary><ul class="sm">
+        <li><b>Ne böjtölj orvosi egyeztetés nélkül</b>, ha terhes vagy, szoptatsz, 18 év alatti vagy, alultáplált vagy, vagy volt/van evészavarod.</li>
+        <li>Cukorbetegség, inzulin vagy vércukorszintet csökkentő gyógyszer mellett veszélyes alacsony vércukor (hipoglikémia) alakulhat ki.</li>
+        <li>Rendszeres gyógyszerszedésnél (pl. vérnyomás, szív) kérdezd meg az orvosodat.</li>
+        <li>Gyakori kellemetlenségek: fejfájás, szédülés, fáradtság, ingerlékenység, hideg érzés, székrekedés.</li>
+        <li>Rosszullét, ájulásérzés, szapora szívverés esetén azonnal hagyd abba és egyél, igyál.</li>
+        <li>Böjt közben igyál elég vizet, és a 20+ órás vagy többnapos böjtöt csak orvosi felügyelettel.</li></ul></details>
+      <p class="sm mut warn" style="margin-top:14px">Általános tájékoztató, nem orvosi tanács. A szakaszok időpontjai átlagos becslések, egyénenként eltérnek.</p>
+    </div>
+  </section>
+
+  <section data-tab="me" hidden>
+    <h1>Profil</h1>
+    <div class="card glass c"><div class="avatar" id="avatar">?</div><b id="pName"></b><div class="mut sm" id="pSub"></div></div>
+    <div class="card glass"><div class="row" style="justify-content:space-between"><span>Napi kalóriacél</span><b id="goalVal">2000 kcal</b></div><button class="alt" id="goalBtn">Módosítás</button></div>
+    <div class="card glass" id="pActions"></div>
+  </section>
 </main>
+<nav class="glass" id="nav">
+  <button class="on" data-go="today"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Ma</button>
+  <button data-go="food"><svg viewBox="0 0 24 24"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/></svg>Étel</button>
+  <button data-go="fast"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Böjt</button>
+  <button data-go="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Profil</button>
+</nav>
+</div>
+
+<div id="wrap" hidden><div class="bd"></div><div id="sheet" class="glass"></div></div>
+<div id="scan" hidden><div id="reader"></div><button class="alt" id="scanCancel">Mégse</button></div>
+<div id="toast" class="glass" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

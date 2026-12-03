@@ -1,23 +1,13 @@
-# CrazyFitness (webapp)
+# CrazyFitness
 
-## 1. Firebase (Windows, böngészőben)
-1. https://console.firebase.google.com → új projekt.
-2. Authentication → Sign-in method → **Anonymous** bekapcsolása.
-3. Firestore Database → létrehozás. A Rules fülre másold be a `firestore.rules` tartalmát → Publish.
-4. Project settings → Your apps → **Web** (`</>`) → regisztrálás. A kapott `firebaseConfig`
-   értékeit írd be a `config.js` fájlba (az `export` maradjon).
+## Frissítés a GitHubon
+1. Csomagold ki a zipet. A **config.js fájlt NE írd felül**, az nincs a zipben, a régi marad.
+2. A repóban: Add file → Upload files → húzd be az összes kibontott fájlt → Commit.
+3. Firebase → Authentication → Sign-in method → **E-mail/jelszó** bekapcsolása (az Anonymous már nem kell).
+4. Pár perc múlva frissítsd az oldalt. iPhone-on ha a régi jön be: töröld a főképernyős ikont, nyisd meg újra Safariban, add hozzá újra.
 
-## 2. GitHub
-1. https://github.com/new → név: `crazyfitness`, **Public** (ingyenes fiókon a Pages ehhez kell).
-2. "uploading an existing file" → húzd be az összes fájlt → Commit changes.
-3. Settings → Pages → Source: **Deploy from a branch**, `main`, `/ (root)` → Save.
-4. Pár perc múlva él: `https://FELHASZNALONEV.github.io/crazyfitness/`
-
-## 3. iPhone
-Safari → nyisd meg a címet → Megosztás → **Főképernyőhöz adás**. Mindig erről az ikonról használd
-(a Safari-lap és az ikon külön adatot tárolhat).
-
-## Jó tudni
-- Webapp nem olvashatja az iPhone lépésszámlálóját: a lépést az Egészség appból kézzel kell beírni.
-- Névtelen belépés: ha törlöd az appot vagy az adatait, a korábbi bejegyzések nem érhetők el.
-- A Firebase webes `apiKey` nem titok; az adatokat a `firestore.rules` védi.
+## Működés
+- Profil: e-mail + jelszó, felhőbe mentve. Vendég mód: csak az adott telefon tárolja.
+- Étel keresés: Open Food Facts (közösségi adatbázis, ODbL). Magyar márkákra a chipekkel lehet szűrni.
+  Nem minden termék szerepel benne, ilyenkor van a Kézi hozzáadás.
+- Lépés: webapp nem éri el az iPhone lépésszámlálóját, kézzel írható be.
