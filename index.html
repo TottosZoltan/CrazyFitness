@@ -65,12 +65,13 @@
       </div>
     </div>
     <form id="fManual" class="card glass" hidden>
+      <div class="seg" id="mMode"><button type="button" class="on" data-mm="total">Egy adag összesen</button><button type="button" data-mm="100">100 g-ra megadva</button></div>
       <input id="mName" placeholder="Étel neve" required>
-      <input id="mKcal" type="number" inputmode="decimal" step="any" min="0" placeholder="kcal / 100 g" required>
-      <input id="mGrams" type="number" inputmode="numeric" min="1" placeholder="Mennyiség (g)" required>
-      <input id="mP" type="number" inputmode="decimal" step="any" min="0" placeholder="Fehérje / 100 g (nem kötelező)">
-      <input id="mC" type="number" inputmode="decimal" step="any" min="0" placeholder="Szénhidrát / 100 g (nem kötelező)">
-      <input id="mF" type="number" inputmode="decimal" step="any" min="0" placeholder="Zsír / 100 g (nem kötelező)">
+      <input id="mKcal" type="text" inputmode="decimal" placeholder="Kalória (kcal)" required>
+      <input id="mGrams" type="text" inputmode="decimal" placeholder="Mennyiség (g)" hidden>
+      <input id="mP" type="text" inputmode="decimal" placeholder="Fehérje (g, nem kötelező)">
+      <input id="mC" type="text" inputmode="decimal" placeholder="Szénhidrát (g, nem kötelező)">
+      <input id="mF" type="text" inputmode="decimal" placeholder="Zsír (g, nem kötelező)">
       <div id="mMeal" style="margin-top:12px"></div>
       <label class="chk"><input type="checkbox" id="mSave"> Mentés saját ételként</label>
       <button>Hozzáadás</button>
@@ -121,7 +122,8 @@
 
   <section data-tab="me" hidden>
     <h1>Profil</h1>
-    <div class="card glass c"><div id="avatar" style="width:96px;margin:0 auto 6px"></div><b id="pName"></b><div class="mut sm" id="pSub"></div></div>
+    <div class="card glass c"><div id="avatar" style="width:96px;margin:0 auto 6px"></div><b id="pName"></b><div class="mut sm" id="pSub"></div><input type="file" id="photoIn" accept="image/*" hidden><button class="alt" id="photoBtn" style="width:auto;padding:8px 16px">Profilkép módosítása</button></div>
+    <div class="card glass"><div>Barátok</div><div class="mut sm">Kövesd a barátaidat, és lásd a napi kalóriájukat</div><button class="alt" id="friendsBtn">Megnyitás</button></div>
     <div class="card glass"><div class="row" style="justify-content:space-between"><span>Napi kalóriacél</span><b id="goalVal">2000 kcal</b></div>
       <button class="alt" id="bodyBtn">Személyre szabott cél kiszámítása</button>
       <button class="alt" id="goalBtn">Kézi módosítás</button></div>

@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, getDoc, query, orderBy, limit, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
 
 /* ---------- segédek ---------- */
@@ -73,7 +73,11 @@ function toast(msg, mood) {
   toastTimer = setTimeout(() => t.hidden = true, 3200);
 }
 const cheer = msg => toast(msg, "cheer");
-const fail = e => { console.error(e); toast("Hiba: " + (e.code || e.message || e), "worry"); };
+const fail = e => {
+  console.error(e);
+  const c = e && e.code;
+  toast(c === "permission-denied" ? "Nincs jogosultság: tedd közzé az új Firestore szabályokat (README)." : "Hiba: " + (c || e.message || e), "worry");
+};
 
 function openSheet(node, mid = false) {
   $("sheet").replaceChildren(node);
@@ -117,6 +121,9 @@ function cloudStore(u) {
     addFood: (d, f) => addDoc(collection(dr(d), "foods"), f),
     delFood: (d, id) => deleteDoc(doc(dr(d), "foods", id)),
     createSync: k => setDoc(doc(db, "sync", k), { uid: u.uid }),
+    setPublic: (c, o) => setDoc(doc(db, "public", c), o, { merge: true }),
+    delPublic: c => deleteDoc(doc(db, "public", c)),
+    getPublic: async c => { const x = await getDoc(doc(db, "public", c)); return x.exists() ? x.data() : null; },
     watchSync: (k, d, cb) => onSnapshot(doc(db, "sync", k, "days", "latest"), s => { const x = s.data(); cb(x && x.day === d ? x.steps : null); }, fail),
     report: o => addDoc(collection(db, "reports"), { uid: u.uid, name: String(o.name).slice(0, 150), brand: String(o.brand || "").slice(0, 80), kcal: Math.round(o.kcal), note: String(o.note || "").slice(0, 400), at: Date.now() })
   };
@@ -146,7 +153,7 @@ function localStore() {
 let store = null, current = null, ready = false;
 let subs = [], daySubs = [], boundDay = null, pending = new Set();
 const S = { profile: {}, foods: [], day: {}, hist: [], sync: null };
-let syncUnsub = null, syncBound = "", tipN = 0;
+let syncUnsub = null, syncBound = "", tipN = 0, lastPub = "";
 
 function loaded(key) {
   pending.delete(key);
@@ -575,14 +582,34 @@ async function lookup(code) {
 /* kézi hozzáadás + recept */
 const manualMeal = mealPicker();
 $("mMeal").replaceChildren(h("div", { class: "mut" }, "Étkezés"), manualMeal.node);
+let mMode = "total";
+$("mMode").onclick = e => {
+  const b = e.target.closest("[data-mm]"); if (!b) return;
+  mMode = b.dataset.mm;
+  [...$("mMode").children].forEach(x => x.classList.toggle("on", x === b));
+  const per = mMode === "100";
+  $("mGrams").hidden = !per;
+  $("mKcal").placeholder = per ? "Kalória / 100 g (kcal)" : "Kalória (kcal)";
+  $("mP").placeholder = per ? "Fehérje / 100 g (nem kötelező)" : "Fehérje (g, nem kötelező)";
+  $("mC").placeholder = per ? "Szénhidrát / 100 g (nem kötelező)" : "Szénhidrát (g, nem kötelező)";
+  $("mF").placeholder = per ? "Zsír / 100 g (nem kötelező)" : "Zsír (g, nem kötelező)";
+};
 $("fManual").onsubmit = async e => {
   e.preventDefault();
-  const name = $("mName").value.trim(), kcal = num($("mKcal").value), g = num($("mGrams").value);
-  if (!name || !(kcal >= 0) || !(g > 0)) return toast("Töltsd ki a nevet, a kalóriát és a mennyiséget.");
-  const p = { name, kcal, p: num($("mP").value) || 0, c: num($("mC").value) || 0, f: num($("mF").value) || 0 };
-  if ($("mSave").checked) await addCustom({ ...p, brand: "Saját", portion: false, serving: "" });
-  await addFood(p, g, manualMeal.get());
-  e.target.reset(); cheer("Hozzáadva ✓");
+  try {
+    const name = $("mName").value.trim(), kcal = num($("mKcal").value), g = num($("mGrams").value), per = mMode === "100";
+    if (!name || !(kcal >= 0) || (per && !(g > 0))) return toast(per ? "Töltsd ki a nevet, a kalóriát és a mennyiséget." : "Töltsd ki a nevet és a kalóriát.");
+    const p = { name, kcal, p: num($("mP").value) || 0, c: num($("mC").value) || 0, f: num($("mF").value) || 0 };
+    if (per) {
+      if ($("mSave").checked) await addCustom({ ...p, brand: "Saját", portion: false, serving: "" });
+      await addFood(p, g, manualMeal.get());
+    } else {
+      const it = { ...p, brand: "Saját", portion: true, serving: "1 adag" };
+      if ($("mSave").checked) await addCustom(it);
+      await addPortion(it, 1, manualMeal.get());
+    }
+    e.target.reset(); cheer("Hozzáadva ✓");
+  } catch (err) { fail(err); }
 };
 $("recipeBtn").onclick = () => recipeSheet();
 
@@ -713,8 +740,10 @@ $("wBtn").onclick = () => {
 /* ---------- Profil, cél, saját ételek ---------- */
 function renderProfile() {
   const u = store?.user;
-  $("avatar").textContent = ((u?.displayName || u?.email || "V")[0] || "V").toUpperCase();
-  $("pName").textContent = u?.displayName || (u ? "Profilom" : "Vendég mód");
+  const av = $("avatar"); av.className = "avatar"; av.style.cssText = "width:96px;height:96px;font-size:40px;margin:0 auto 8px;cursor:pointer"; av.onclick = () => $("photoIn").click();
+  const nm = S.profile.name || u?.displayName || u?.email || "V";
+  av.replaceChildren(S.profile.photo ? h("img", { src: S.profile.photo, alt: "", style: "width:100%;height:100%;border-radius:50%;object-fit:cover" }) : document.createTextNode((nm[0] || "V").toUpperCase()));
+  $("pName").textContent = S.profile.name || u?.displayName || (u ? "Profilom" : "Vendég mód");
   $("pSub").textContent = u ? u.email : "Az adatok csak ezen a telefonon vannak, nincsenek felhőbe mentve.";
   $("goalVal").textContent = goal() + " kcal";
   $("pActions").replaceChildren(u
@@ -797,5 +826,87 @@ function syncSheet(key) {
 $("syncBtn").onclick = () => syncSheet();
 
 /* ---------- közös ---------- */
-function renderAll() { renderToday(); renderFoods(); renderPlans(); renderFast(); renderProfile(); renderLog(); if (!$("q").value && !brand && !onlyHu && !chain) renderIdle(); }
+function renderAll() { publishPub(); renderToday(); renderFoods(); renderPlans(); renderFast(); renderProfile(); renderLog(); if (!$("q").value && !brand && !onlyHu && !chain) renderIdle(); }
 setInterval(() => { bindDay(); bindSync(); renderFast(); }, 1000);
+
+
+/* ---------- Profilkép ---------- */
+$("photoIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f || !store) return;
+  try {
+    const bmp = await createImageBitmap(f);
+    const s = 160, c = document.createElement("canvas"); c.width = c.height = s;
+    const k = Math.min(bmp.width, bmp.height), g = c.getContext("2d");
+    g.drawImage(bmp, (bmp.width - k) / 2, (bmp.height - k) / 2, k, k, 0, 0, s, s);
+    await store.setProfile({ photo: c.toDataURL("image/jpeg", 0.72) });
+    cheer("Profilkép beállítva ✓");
+  } catch (err) { fail(err); }
+};
+$("photoBtn").onclick = () => $("photoIn").click();
+
+/* ---------- Barátok ---------- */
+function pubData() {
+  const steps = S.sync ?? S.day.steps ?? null;
+  const o = { uid: store.user.uid, name: String(S.profile.name || store.user.displayName || "Névtelen").slice(0, 40), photo: S.profile.photo || "",
+    day: dayKey(), kcal: Math.round(sum("kcal")), goal: goal() };
+  if (steps != null) o.steps = Math.round(steps);
+  return o;
+}
+function publishPub() {
+  if (store?.kind !== "cloud" || !S.profile.pub || pending.size) return;
+  const o = pubData(), sig = S.profile.pub + JSON.stringify(o);
+  if (sig === lastPub) return;
+  lastPub = sig;
+  store.setPublic(S.profile.pub, o).catch(() => { lastPub = ""; });
+}
+const CODE_CH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const newCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => CODE_CH[b % CODE_CH.length]).join("");
+const avatarEl = (p, size = 40) => h("div", { class: "avatar", style: `width:${size}px;height:${size}px;font-size:${size * 0.42}px;margin:0;flex:none` },
+  p.photo ? h("img", { src: p.photo, alt: "", style: "width:100%;height:100%;border-radius:50%;object-fit:cover" }) : (p.name || "?")[0].toUpperCase());
+
+async function friendsSheet() {
+  const head = h("h2", {}, "Barátok");
+  if (store?.kind !== "cloud")
+    return openSheet(h("div", {}, head, h("p", { class: "mut" }, "Barátokhoz profil kell, mert vendég módban nincs felhő. Hozz létre profilt a Profil fülön.")));
+  const code = S.profile.pub, wrap = h("div", {}, head);
+  if (!code) {
+    wrap.append(h("p", { class: "mut" }, "Bekapcsolás után a barátaid egy kóddal követhetnek. Ők a neved, a profilképed, a mai kalóriád és a lépésszámod látják, mást semmit."),
+      h("button", { onclick: async () => {
+        const c = newCode();
+        try { await store.setPublic(c, pubData()); await store.setProfile({ pub: c }); cheer("Barát-profil bekapcsolva ✓"); friendsSheet(); } catch (e) { fail(e); }
+      } }, "Barát-profil bekapcsolása"));
+    return openSheet(wrap);
+  }
+  const inp = h("input", { placeholder: "Barát kódja", autocapitalize: "characters", maxlength: "8" });
+  wrap.append(h("div", { class: "mut sm" }, "A te kódod"), h("div", { class: "row", style: "justify-content:space-between" }, h("b", { style: "font-size:24px;letter-spacing:.12em" }, code),
+    h("button", { class: "alt", style: "width:auto;margin:0", onclick: () => copy(code) }, "Másolás")),
+    h("div", { class: "mut sm", style: "margin-top:12px" }, "Barát követése"), inp,
+    h("button", { onclick: async () => {
+      const c = inp.value.trim().toUpperCase();
+      if (c.length !== 8) return toast("A kód 8 karakter.");
+      if (c === code) return toast("Magadat nem követheted. :)");
+      const cur = S.profile.following || [];
+      if (cur.some(x => x.code === c)) return toast("Már követed.");
+      try {
+        const p = await store.getPublic(c);
+        if (!p) return toast("Nincs ilyen kód.", "wow");
+        await store.setProfile({ following: [...cur, { code: c, name: p.name }] });
+        friendsSheet();
+      } catch (e) { fail(e); }
+    } }, "Követés"));
+  const list = h("ul", { class: "list" }, h("li", { class: "mut" }, "Betöltés…"));
+  wrap.append(h("div", { class: "mut sm", style: "margin-top:14px" }, "Akiket követsz"), list,
+    h("button", { class: "alt", onclick: async () => { await store.delPublic(code).catch(() => {}); await store.setProfile({ pub: null }).catch(fail); lastPub = ""; friendsSheet(); } }, "Barát-profil kikapcsolása"));
+  openSheet(wrap);
+  const fl = S.profile.following || [];
+  if (!fl.length) return list.replaceChildren(h("li", { class: "mut" }, "Még senkit nem követsz."));
+  const data = await Promise.all(fl.map(f => store.getPublic(f.code).catch(() => null)));
+  list.replaceChildren(...fl.map((f, i) => {
+    const p = data[i];
+    const sub = !p ? "Már nem elérhető" : p.day === dayKey() ? `${p.kcal} / ${p.goal} kcal${p.steps != null ? " · " + p.steps + " lépés" : ""}` : "Ma még nem volt aktív";
+    return h("li", { class: "row", style: "gap:10px" }, avatarEl(p || { name: f.name }), h("div", { style: "flex:1;min-width:0" }, h("b", {}, p?.name || f.name), h("div", { class: "mut sm" }, sub)),
+      h("button", { class: "x", onclick: async () => { await store.setProfile({ following: fl.filter(x => x.code !== f.code) }).catch(fail); friendsSheet(); } }, "✕"));
+  }));
+}
+$("friendsBtn").onclick = friendsSheet;
