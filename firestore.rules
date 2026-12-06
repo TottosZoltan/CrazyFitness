@@ -4,5 +4,30 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // iPhone lépés-szinkron: a személyes kulcs egyben a jogosultság.
+    match /sync/{key} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && key.size() >= 24;
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /sync/{key}/days/latest {
+      allow create, update: if request.resource.data.keys().hasOnly(['steps', 'day'])
+        && request.resource.data.steps is int
+        && request.resource.data.steps >= 0 && request.resource.data.steps < 200000
+        && request.resource.data.day is string && request.resource.data.day.size() == 10
+        && exists(/databases/$(database)/documents/sync/$(key));
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/sync/$(key)).data.uid == request.auth.uid;
+    }
+    // Hibás adat jelzése: csak létrehozni lehet, olvasni a Firebase konzolban.
+    match /reports/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'brand', 'kcal', 'note', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() < 200
+        && request.resource.data.note is string && request.resource.data.note.size() < 500;
+    }
   }
 }

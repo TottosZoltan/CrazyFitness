@@ -62,7 +62,7 @@ nav button.on{color:var(--acc);background:var(--fill)}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);transition:opacity .5s}
 #splash.out{opacity:0;pointer-events:none}
-#splash img{width:112px;height:112px;border-radius:26px;box-shadow:0 14px 40px rgba(255,90,31,.4);animation:pop .8s cubic-bezier(.2,1.4,.4,1)}
+#splash img{width:120px;height:120px;border-radius:28px;box-shadow:0 14px 40px rgba(255,90,31,.4);animation:pop .8s cubic-bezier(.2,1.4,.4,1)}
 #splash b{font-size:26px;letter-spacing:-.5px}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 #auth{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 40px) 20px calc(20px + env(safe-area-inset-bottom))}
@@ -85,3 +85,23 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stro
 .avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
 .empty{padding:18px 0;text-align:center}
 .chips.wrap{flex-wrap:wrap;overflow:visible}
+.mrow{display:flex;align-items:flex-end;gap:10px;margin-bottom:14px;cursor:pointer}
+.capy{flex:none}.capy svg{width:100%;height:auto;display:block;overflow:visible;animation:bob 3.2s ease-in-out infinite}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.bubble{flex:1;position:relative;padding:12px 15px;border-radius:22px 22px 22px 6px;font-weight:500;font-size:16px;margin-bottom:22px}
+#toast{display:flex;align-items:center;gap:8px}
+#toast .capy{width:34px}
+.grp{display:flex;justify-content:space-between;border-bottom:0!important;padding-top:16px!important}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rrow{background:var(--fill);border-radius:18px;padding:4px 12px 12px;margin-top:10px}.rrow input{background:var(--glass)}
+.chk{display:flex;align-items:center;gap:10px;margin-top:12px}.chk input{width:22px;height:22px;margin:0}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--mut);font-size:10px;font-family:inherit}
+.streak{font-size:30px;font-weight:700}
+nav button{font-size:10.5px}
+.sec{margin:12px 0 2px;color:var(--mut);font-size:14px}
+.water{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.water button{width:48px;height:48px;padding:0;margin:0;border-radius:50%;font-size:24px}
+#plans .chip{padding:8px 11px}
