@@ -2,7 +2,9 @@
 @media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#f5f5f7;--mut:#9a9aa0;--glass:rgba(44,44,48,.55);--edge:rgba(255,255,255,.12);--shadow:0 8px 32px rgba(0,0,0,.45);--fill:rgba(120,120,128,.28);--skel:rgba(120,120,128,.28)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-body{margin:0;color:var(--fg);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{margin:0;position:fixed;inset:0;width:100%;color:var(--fg);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,select{-webkit-user-select:text;user-select:text}
 body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.55}
 body::before{width:340px;height:340px;background:#ff9a3d;top:-90px;left:-110px}
 body::after{width:380px;height:380px;background:#ff3d71;bottom:-120px;right:-140px;opacity:.38}
@@ -13,7 +15,7 @@ body::after{width:380px;height:380px;background:#ff3d71;bottom:-120px;right:-140
 h1{font-size:34px;letter-spacing:-.6px;margin:0 0 14px;padding:calc(env(safe-area-inset-top) + 14px) 4px 0}
 h2{font-size:20px;margin:0 0 10px}
 .mut{color:var(--mut)}.sm{font-size:14px}.c{text-align:center}
-main{max-width:520px;margin:auto;padding:0 16px calc(120px + env(safe-area-inset-bottom))}
+main{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch;padding:0 16px calc(120px + env(safe-area-inset-bottom))}
 button,input,select{font:inherit;color:inherit;border:0;border-radius:14px;padding:14px;width:100%;margin-top:10px;outline:0}
 input,select{background:var(--fill);-webkit-appearance:none}
 input:focus{box-shadow:0 0 0 2px var(--acc)}

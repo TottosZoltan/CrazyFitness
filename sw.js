@@ -1,7 +1,7 @@
 // Offline támogatás: az app és az adatfájlok gyorsítótárazása.
 // Saját fájlok: előbb a hálózat (hogy a frissítés megérkezzen), offline a gyorsítótár.
-const V = "cf-v3";
-const SHELL = ["./", "index.html", "app.js", "style.css", "config.js", "foods.json", "icon.svg", "manifest.webmanifest"];
+const V = "cf-v4";
+const SHELL = ["./", "index.html", "app.js", "style.css", "config.js", "foods.json", "suggest.json", "icon.svg", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));

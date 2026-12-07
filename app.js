@@ -133,7 +133,7 @@ function localStore() {
   const K = "cf_local";
   const read = () => { try { return JSON.parse(localStorage.getItem(K)) || { profile: {}, days: {} }; } catch { return { profile: {}, days: {} }; } };
   const subs = new Set();
-  const write = x => { try { localStorage.setItem(K, JSON.stringify(x)); } catch (e) { fail(e); } subs.forEach(f => f()); };
+  const write = x => { const j = JSON.stringify(x); try { if (localStorage.getItem(K) === j) return; localStorage.setItem(K, j); } catch (e) { fail(e); } subs.forEach(f => f()); };
   const watch = fn => { subs.add(fn); queueMicrotask(fn); return () => subs.delete(fn); };
   const day = (x, d) => (x.days[d] ??= { day: {}, foods: [] });
   return {
@@ -291,7 +291,7 @@ $("guestBtn").onclick = async () => {
 document.querySelectorAll("#nav [data-go]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-tab]").forEach(s => s.hidden = s.dataset.tab !== b.dataset.go);
   document.querySelectorAll("#nav [data-go]").forEach(x => x.classList.toggle("on", x === b));
-  scrollTo(0, 0);
+  scrollTo(0, 0); document.querySelector("main").scrollTop = 0;
 });
 
 /* ---------- Ma ---------- */
@@ -342,6 +342,7 @@ function renderToday() {
   $("stepBtn").hidden = auto;
   const [mood, text] = todayMascot();
   mount("mToday", mood, text);
+  renderSuggest().catch(e => console.error("sugg", e));
 }
 $("wPlus").onclick = () => { store.setDay(dayKey(), { water: (S.day.water || 0) + WATER_STEP }).catch(fail); if ((S.day.water || 0) + WATER_STEP >= WATER_GOAL && (S.day.water || 0) < WATER_GOAL) cheer("Megvan a napi víz!"); };
 $("wMinus").onclick = () => store.setDay(dayKey(), { water: Math.max(0, (S.day.water || 0) - WATER_STEP) }).catch(fail);
@@ -810,15 +811,17 @@ function syncSheet(key) {
   const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/sync/${k}/days/latest?updateMask.fieldPaths=steps&updateMask.fieldPaths=day&key=${firebaseConfig.apiKey}`;
   const body = '{"fields":{"steps":{"integerValue":"LÉPÉS"},"day":{"stringValue":"DÁTUM"}}}';
   openSheet(h("div", {}, head,
-    h("p", { class: "mut sm" }, "iPhone → Parancsok app → + (új parancs), és ebben a sorrendben:"),
-    h("ol", { class: "sm", style: "padding-left:20px;margin:0" },
-      h("li", {}, "Egészségügyi minták keresése (Find Health Samples): Típus = Lépések, Kezdő dátum = Ma."),
-      h("li", {}, "Statisztika számítása (Calculate Statistics): Összeg."),
-      h("li", {}, "Kerekítés (Round): az előző eredményét."),
-      h("li", {}, "Dátum formázása (Format Date): az aktuális dátum, Egyéni formátum: yyyy-MM-dd."),
-      h("li", {}, "Szöveg (Text): illeszd be az alábbi sablont, majd a LÉPÉS szó helyére a Kerekített számot, a DÁTUM helyére a Formázott dátumot húzd be változóként."),
-      h("li", {}, "URL tartalmának lekérése (Get Contents of URL): illeszd be az alábbi címet, Módszer = PATCH, Fejléc: Content-Type = application/json, Kérés törzse = Fájl, és a Szöveg legyen az."),
-      h("li", {}, "Végül: Parancsok → Automatizálás → Napszak → pl. 12:00, 18:00 és 22:00 → a parancs → Futtatás azonnal.")),
+    h("p", { class: "mut sm" }, "Először másold ki az alábbi két dolgot (Szövegsablon és URL), mert a 5. és 6. lépésnél kelleni fognak. Utána nyisd meg az iPhone-on a Parancsok (Shortcuts) appot, koppints a + jelre (új parancs), és a „Művelet hozzáadása” gombbal add hozzá ezeket sorban, a keresőbe beírva a nevüket:"),
+    h("ol", { class: "sm", style: "padding-left:20px;margin:0;line-height:1.5" },
+      h("li", {}, "„Egészségügyi minták keresése” (Find Health Samples): Típus = Lépések, szűrő: Kezdő dátum = Ma."),
+      h("li", {}, "„Statisztika számítása” (Calculate Statistics): Összeg (Sum)."),
+      h("li", {}, "„Kerekítés” (Round): az előző lépés eredményét kerekíti."),
+      h("li", {}, "„Dátum formázása” (Format Date): a Dátum mezőbe az „Aktuális dátum”, Dátumformátum = Egyéni, Formátum: yyyy-MM-dd."),
+      h("li", {}, "„Szöveg” (Text): koppints a szövegmezőbe, és illeszd be a Szövegsablont. Utána a LÉPÉS szót jelöld ki, és a billentyűzet feletti sorban válaszd a „Kerekített szám” változót. A DÁTUM szót ugyanígy cseréld a „Formázott dátum” változóra."),
+      h("li", {}, "„URL tartalmának lekérése” (Get Contents of URL): a művelet legfelső mezője az „URL”, ide illeszd be a másolt URL-t (a mezőre koppintva, hosszan nyomva: Beillesztés). Ezután koppints a művelet alján a kis nyílra (Mutass többet / Show More), így megjelennek a további beállítások:"),
+      h("li", {}, "A megjelenő beállítások: Módszer = PATCH. Fejlécek → „Új fejléc hozzáadása”: Kulcs = Content-Type, Érték = application/json. Kérés törzse = Fájl, és a Fájl mezőbe válaszd a 5. lépés Szövegét (a „Szöveg” változót)."),
+      h("li", {}, "Próba: nyomj a parancson a lejátszás gombra. Ha nem jön hiba, nyisd meg az appot, és a Ma fülön megjelenik a lépésszám."),
+      h("li", {}, "Automatikus futtatás: Parancsok → Automatizálás → + → Napszak → pl. 12:00, majd ismételd 18:00 és 22:00 időponttal is → válaszd ki a parancsot → „Futtatás azonnal”, és kapcsold ki a „Futtatás előtt kérdezzen” opciót.")),
     h("button", { class: "alt", onclick: () => copy(body) }, "Szövegsablon másolása"),
     h("button", { class: "alt", onclick: () => copy(url) }, "URL másolása"),
     h("p", { class: "mut sm" }, "A kulcs a te titkod: aki ismeri, a lépésszámod módosíthatja. Apple Watch mellett ellenőrizd, hogy az érték egyezik-e az Egészség app napi összegével, mert egyes minták duplán számolódhatnak.")));
@@ -910,3 +913,53 @@ async function friendsSheet() {
   }));
 }
 $("friendsBtn").onclick = friendsSheet;
+
+
+/* ---------- Étel-ajánló ---------- */
+let SUG = null, sugShift = { h: 0, l: 0, q: 0, f: 0 }, sugSig = "";
+const SUG_TAGS = { h: ["Egészséges", "#30d158"], l: ["Laktató", "#ff9f0a"], q: ["Gyors", "#0a84ff"] };
+async function renderSuggest() {
+  const box = $("sugg"), g = goal(), kcal = Math.round(sum("kcal"));
+  if (!S.foods.length) { box.hidden = true; return; }
+  if (!SUG) { try { SUG = await (await fetch("suggest.json?v=2")).json(); } catch { SUG = {}; } }
+  const left = g - kcal;
+  box.hidden = false;
+  const eatenNames = new Set(S.foods.map(f => f.name));
+  if (left < 120) {
+    if (left < 15) {
+      $("suggSub").textContent = left < 0 ? "A mai keretet elérted. Holnap új nap, új lehetőség." : "Mára gyakorlatilag elég. Egy pohár víz még jól jön.";
+      $("suggList").replaceChildren(); return;
+    }
+    $("suggSub").textContent = `Még ${left} kcal fér bele, ide gyümölcs a legjobb.`;
+    const fr = (SUG.f || []).filter(x => x.k <= left && !eatenNames.has(x.n)).sort((a, b) => Math.abs(a.k - left * 0.8) - Math.abs(b.k - left * 0.8));
+    const fshow = [0, 1, 2].map(i => fr[(i + sugShift.f) % Math.max(fr.length, 1)]).filter((x, i, arr) => x && arr.indexOf(x) === i);
+    $("suggList").replaceChildren(...fshow.map(it => sugRow(it, "Gyümölcs", "#ff375f", () => { sugShift.f++; renderSuggest(); })));
+    return;
+  }
+  const want = { p: Math.max(0, g * 0.25 / 4 - sum("p")), c: Math.max(0, g * 0.45 / 4 - sum("c")), f: Math.max(0, g * 0.30 / 9 - sum("f")) };
+  const dv = [want.p * 4, want.c * 4, want.f * 9], dn = Math.hypot(...dv) || 1;
+  const target = Math.min(Math.max(left * 0.65, 90), 750);
+  const eaten = new Set(S.foods.map(f => f.name));
+  $("suggSub").textContent = `Még ${left} kcal fér bele. Az ételek becsült, általános értékek.`;
+  const rows = [];
+  for (const key of ["h", "l", "q"]) {
+    let list = (SUG[key] || []).filter(x => x.k <= left * 0.95 && !eaten.has(x.n)).map(x => {
+      const v = [x.p * 4, x.c * 4, x.f * 9], cos = (v[0] * dv[0] + v[1] * dv[1] + v[2] * dv[2]) / ((Math.hypot(...v) || 1) * dn);
+      const size = key === "q" ? Math.abs(x.k - Math.min(target, 250)) / 250 : Math.abs(x.k - target) / target;
+      return { x, sc: size + (1 - cos) * 0.9 };
+    }).sort((a, b) => a.sc - b.sc);
+    if (!list.length) continue;
+    const it = list[sugShift[key] % Math.min(list.length, 4)].x, [tag, col] = SUG_TAGS[key];
+    rows.push(sugRow(it, tag, col, () => { sugShift[key]++; renderSuggest(); }));
+  }
+  $("suggList").replaceChildren(...rows);
+}
+
+function sugRow(it, tag, col, more) {
+  return h("li", { class: "row", style: "gap:10px;align-items:center" },
+    h("div", { class: "t" }, h("span", { style: `font-size:12px;font-weight:700;color:${col};text-transform:uppercase;letter-spacing:.04em` }, tag),
+      h("b", { style: "white-space:normal" }, it.n), h("span", { class: "mut sm" }, `${it.s} · ${it.k} kcal · F ${it.p} · Sz ${it.c} · Zs ${it.f}`)),
+    h("button", { class: "alt", style: "width:auto;margin:0;padding:8px 12px", "aria-label": "Hozzáadás", onclick: () => { const hr = new Date().getHours(); addPortion({ name: it.n, kcal: it.k, p: it.p, c: it.c, f: it.f, serving: it.s, brand: "Saját" }, 1, hr < 10 ? "b" : hr < 15 ? "l" : hr < 21 ? "d" : "s"); cheer("Hozzáadva ✓"); } }, "+"),
+    h("button", { class: "x", "aria-label": "Másik ötlet", onclick: more }, "↻"));
+}
+document.addEventListener("gesturestart", e => e.preventDefault());
